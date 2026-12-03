@@ -11,9 +11,9 @@ application code or test suite — this repo *is* the system and home-manager co
 
 ## Hosts
 
-- **`omnibook`** — HP OmniBook Ultra 14 laptop (Ryzen AI 9 365: 4x Zen 5 `0-7` + 6x Zen 5c `8-19`,
-  Radeon 880M `gfx1150` iGPU with 24 GiB GTT ceiling, 32 GB LPDDR5X, Qualcomm WCN785x Wi-Fi 7).
-- **`desktop`** — AM4 desktop (Ryzen 5 5600X: 6x Zen 3, SMT siblings are `N`/`N+6`; Radeon
+- **`desktop`** — **Being reinstalled** (ran Gentoo from ~2026-11-12; `hardware-configuration.nix` is a
+  placeholder until the new one is generated). Hardware facts below date from the NixOS install
+  before that and must be re-checked. AM4 desktop (Ryzen 5 5600X: 6x Zen 3, SMT siblings are `N`/`N+6`; Radeon
   RX 5700 XT `gfx1010` Navi 10 8 GB (a 7800 XT swap was trialled and reverted); ASRock B550M-HDV;
   32 GB DDR4; Qualcomm WCN785x Wi-Fi 7 via `ath12k_wifi7_pci`; no wired NIC enabled; FiiO K7
   USB DAC/amp on the chipset xHCI is the audio output).
@@ -26,8 +26,19 @@ application code or test suite — this repo *is* the system and home-manager co
   (4.84 GHz single-core) and cores only HLT into C1. `cpufreq-performance` and `cpu-idle-limit`
   log their expected warning every boot and do nothing. They take effect automatically if the
   firmware ever exposes those objects.
-- **Kernel**: both hosts use `linuxPackages_cachyos-bore`. Plain `linuxPackages_cachyos` is now the
-  clang-LTO build with BORE compiled out; check with `sysctl kernel.sched_bore`.
+  **Kernel**: `linuxPackages_cachyos-bore`. Plain `linuxPackages_cachyos` is now the clang-LTO
+  build with BORE compiled out; check with `sysctl kernel.sched_bore`.
+- **`latitude`** — Dell Latitude 3590, everyday laptop. Same Hyprland session and home profile as
+  the desktop, none of its latency tuning, stock NixOS kernel, power at defaults until measured.
+  **Not installed yet**: `hardware-configuration.nix` is a placeholder and the host refuses to
+  evaluate (`local.placeholderHardware`) until it is replaced with the generated file.
+- **`ideapad`** — Lenovo IdeaPad Slim 3 14AMN8, headless home network hub: AdGuard Home as DNS for
+  the whole LAN over a wired USB Ethernet adapter, router DHCP reservation for its address, SSH
+  keys only, lid ignored, never sleeps, battery conservation mode. Stock kernel, no tuning.
+  **Not installed yet** (placeholder hardware file, as above; also needs a key in `sshKeys`).
+  AdGuard state lives in `/var/lib/AdGuardHome/AdGuardHome.yaml` (setup wizard, not Nix): back it up.
+- No machine facts for `latitude`/`ideapad` are recorded yet; every hardware-dependent line in
+  their host files is marked `VERIFY` with the command that checks it.
 
 ## Commands
 
@@ -35,13 +46,15 @@ application code or test suite — this repo *is* the system and home-manager co
 sysdeploy "message"                        # git add, verify lock as user, rebuild+switch, commit, push
 sudo nixos-rebuild switch --no-write-lock-file --flake .#(hostname)
 nh os build                                # build current host, show nvd package diff, no switch
-nix flake check                            # evaluates BOTH hosts; must stay warning-free
+nix flake check                            # evaluates ALL hosts; fails by design while latitude/ideapad
+                                           # still have placeholder hardware files
+nix-diff <old.drv> <new.drv>               # refactor check: what really changed in a closure
 nix build --no-link .#nixosConfigurations.desktop.config.system.build.toplevel  # build, no ./result
 nix flake update                           # bump flake.lock
 alejandra <file>                           # format; avoid `alejandra .` (reflows untouched home.nix)
 ```
 
-`sysdeploy` is a fish function in `hosts/omnibook/home.nix` (shared by both hosts). It commits and
+`sysdeploy` is a fish function in `home/crazycat.nix` (desktop and latitude). It commits and
 pushes on success, so only use it when that is wanted.
 
 ## Architecture
@@ -49,34 +62,41 @@ pushes on success, so only use it when that is wanted.
 - **`flake.nix`** — inputs: `chaotic` (Chaotic-Nyx: cached `linuxPackages_cachyos`, `mesa-git`; its
   module also configures the `nyx-cache.chaotic.cx` substituter), `nixpkgs` follows `chaotic/nixpkgs`
   so the kernel/Mesa always hit that cache, `grimoire`, `home-manager`, `nix-flatpak` (pinned tag,
-  zero inputs). A `mkHost` builder produces `nixosConfigurations.{omnibook,desktop}`.
-- **`hosts/<host>/configuration.nix`** — per-host root: imports, `local.hardware` (CPU topology +
-  Hyprland monitor rules), `local.irqAffinity` (IRQ pin table), kernel params, tmpfiles sysfs writes,
-  systemd `CPUAffinity`/`AllowedCPUs` = `backgroundCores`, greetd. `omnibook` adds the `ryzenadj`
-  oneshot; `desktop` adds `hardware.amdgpu` (initrd KMS, overdrive `0xfffd7fff`) and `services.lact`
-  (mutable `/etc/lact/config.yaml`, keyed per GPU PCI ID+slot).
-- **`hosts/<host>/home.nix`** — `hosts/omnibook/home.nix` is the full user profile (Hyprland Lua,
-  `osuStableLauncher`, ironbar, fuzzel, Neovim, Firefox policies, `xdg.desktopEntries` built from
-  `osConfig.local.hardware`). `hosts/desktop/home.nix` imports it and disables `kanshi`.
-- **`modules/`**:
-  - `core.nix` — defines `options.local.hardware` (`gameCores`, `gameCoresNoSmt`, `backgroundCores`,
-    `monitors`, `capCstates`, `capCstatesLatency`) — the single source of truth for per-host CPU topology, consumed by
-    `gaming.nix`, `irq-affinity.nix`, host configs and `home.nix`. Also Nix settings/GC/optimise
-    (timers `persistent = false`), `fq`+`bbr` sysctls, udev rules, PipeWire/WirePlumber low-latency
-    config, PAM realtime limits, base packages.
-  - `irq-affinity.nix` — shared `local.irqAffinity` module (both hosts): pins keyed by PCI address,
+  zero inputs). `mkHost { hostName; home ? []; }` produces `nixosConfigurations.{desktop,latitude,ideapad}`;
+  `home` is the list of home-manager modules for `crazycat` (`[]` = headless, no profile).
+- **Module layers** (hosts import what they need; nothing is global):
+  - `base.nix` — every host: Nix settings/GC/optimise (timers `persistent = false`), zram, fstrim,
+    NetworkManager, nftables + protocol blacklist, `fq`+`bbr` and anti-spoofing sysctls, the user,
+    fish, nh, a few CLI tools, and the placeholder-hardware assertion.
+  - `workstation.nix` — desktop + latitude: Wi-Fi client (regdom, BTM off), greetd → Hyprland,
+    XDG portals, PipeWire/WirePlumber low-latency config, realtime PAM limits, Bluetooth, Thunar.
+  - `latency.nix` — desktop only: C-state cap, `rcu_nocbs`, nix-daemon escaping the background
+    cpuset, vm compaction sysctls, power-saving-off udev rules (Wi-Fi, USB, NVMe), PPD off.
+  - `local-options.nix` — `options.local.hardware` (`gameCores`, `gameCoresNoSmt`,
+    `backgroundCores`, `allCores`, `monitors`, `capCstates`, `capCstatesLatency`): the single source of
+    truth for CPU topology and Hyprland monitor rules. CPU lists default to `null` = no isolation;
+    consumers must then leave affinity alone.
+- **`hosts/<host>/configuration.nix`** — per-host root. `desktop` adds `local.hardware`,
+  `local.irqAffinity` (IRQ pin table), kernel params, tmpfiles sysfs writes, systemd
+  `CPUAffinity`/`AllowedCPUs` = `backgroundCores`, `hardware.amdgpu` (initrd KMS, overdrive
+  `0xfffd7fff`) and `services.lact` (mutable `/etc/lact/config.yaml`, keyed per GPU PCI ID+slot).
+- **`home/`** — `crazycat.nix` is the shared user profile (Hyprland Lua, waybar, fuzzel, Neovim,
+  Firefox policies, desktop entries; launchers go through `bg`, which wraps in `taskset` only when
+  `backgroundCores` is set). `gaming.nix` (desktop only): `osuStableLauncher`, osu!lazer wrapper,
+  per-game Hyprland window rules, game desktop entries, `update-proton-cachyos`.
+- **`modules/`** (feature modules, desktop):
+  - `irq-affinity.nix` — shared `local.irqAffinity` module: pins keyed by PCI address,
     `driver:<name>` (preferred — survives GPU swaps and bus renumbering) or `pci:<vendor>:<device>`
     (for two controllers on one driver, e.g. the desktop's xHCIs), `defaultCpus` sweep (needed
     because the kernel always adds cpu0 to `irqaffinity=`), CRTC worker / kthread pinning, optional
     xHCI IRQ-thread FIFO priority, re-run on resume and on NetworkManager Wi-Fi `up` (ath12k resets
     its IRQ affinity hint to cpu0 on firmware start).
   - `gaming.nix` — `pkgs.proton-cachyos-slr` overlay from `proton-cachyos.json` (wrapped to
-    `taskset -c gameCores`), Steam, OpenTabletDriver, Proton/Mesa session vars, `/etc/dxvk.conf`
-    (keys verified against the bundled DXVK; unknown keys are silently ignored), `zen5`/`zen5-nosmt`
-    wrappers.
-  - `minecraft.nix` (Prism + Temurin/Zulu 21), `sober.nix` (Flatpak Sober + portals), `webcam.nix`
-    (Pixel via `v4l2loopback`/scrcpy), `diagnostics.nix` (opt-in frametime/PSI telemetry),
-    `llm.nix` (`omnibook` only; Vulkan llama.cpp).
+    `taskset -c gameCores`), Steam, ntsync, OpenTabletDriver, Proton/Mesa session vars,
+    `/etc/dxvk.conf` (keys verified against the bundled DXVK; unknown keys are silently ignored),
+    `zen5`/`zen5-nosmt` wrappers.
+  - `minecraft.nix` (Prism + Temurin/Zulu 21), `sober.nix` (Flatpak Sober), `webcam.nix`
+    (Pixel via `v4l2loopback`/scrcpy), `diagnostics.nix` (opt-in frametime/PSI telemetry).
 
 ## Conventions
 

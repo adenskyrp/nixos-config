@@ -10,7 +10,9 @@
 
   imports = [
     ./hardware-configuration.nix
-    ../../modules/core.nix
+    ../../modules/base.nix
+    ../../modules/workstation.nix
+    ../../modules/latency.nix
     ../../modules/gaming.nix
     ../../modules/minecraft.nix
     ../../modules/sober.nix
@@ -86,7 +88,13 @@
     # amdgpu in the initrd grows each generation's initrd; cap /boot entries.
     configurationLimit = 15;
   };
-  boot.loader.efi.canTouchEfiVariables = true;
+  # false: there are no writable EFI variables. Every boot since the install
+  # (stock 7.3.7 and cachyos kernels alike) logs `efi: Error ident-mapping new
+  # memmap`, after which the kernel disables EFI runtime services and efivarfs
+  # is never mounted; bootctl's Boot#### write failed with ENOENT (2026-12-03).
+  # The firmware therefore finds systemd-boot at the fallback path
+  # /boot/EFI/BOOT/BOOTX64.EFI, which bootctl keeps current.
+  boot.loader.efi.canTouchEfiVariables = false;
   # -bore explicitly: plain linuxPackages_cachyos is now the clang-LTO build
   # with BORE compiled out (no CONFIG_SCHED_BORE, no kernel.sched_bore sysctl).
   boot.kernelPackages = pkgs.linuxPackages_cachyos-bore;
@@ -111,7 +119,7 @@
     "tsc=reliable"
     "clocksource=tsc"
     "usbcore.autosuspend=-1"
-    "iomem=relaxed"
+    # No iomem=relaxed: its only user was ryzenadj on the removed omnibook.
     "reboot=pci"
     "mitigations=off"
     # CachyOS defaults HDA codec power-save to 10 s: the ALC897 powers down when
@@ -298,40 +306,10 @@
   # ---------------------------------------------------------------------------
   # SESSION, PERIPHERALS, SERVICES
   # ---------------------------------------------------------------------------
-  services.udev.packages = [pkgs.swayosd];
-
-  services.greetd = {
-    enable = true;
-    settings = {
-      default_session = {
-        command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --cmd 'start-hyprland'";
-        user = "crazycat";
-      };
-    };
-  };
-  systemd.services.greetd = {
-    wants = lib.mkForce [];
-    after = lib.mkForce ["systemd-user-sessions.service"];
-  };
-
-  hardware.bluetooth = {
-    enable = true;
-    powerOnBoot = false;
-    settings.General = {
-      Experimental = true;
-      FastConnectable = true;
-    };
-  };
-
-  services.avahi.enable = true;
-  services.gnome.gnome-keyring.enable = true;
-  security.pam.services.login.enableGnomeKeyring = true;
-  security.pam.services.greetd.enableGnomeKeyring = true;
-
   local.diagnostics = {
     enable = false;
     unsafeTracing = false;
   };
 
-  system.stateVersion = "25.11";
+  system.stateVersion = "26.05";
 }

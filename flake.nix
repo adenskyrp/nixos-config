@@ -46,8 +46,10 @@
     nix-flatpak,
     ...
   } @ inputs: let
+    # home: home-manager modules for crazycat, or [] for a headless host.
     mkHost = {
       hostName,
+      home ? [],
       extraModules ? [],
     }:
       nixpkgs.lib.nixosSystem {
@@ -66,7 +68,9 @@
             {
               home-manager.useGlobalPkgs = true;
               home-manager.useUserPackages = true;
-              home-manager.users.crazycat = import ./hosts/${hostName}/home.nix;
+              home-manager.users = nixpkgs.lib.optionalAttrs (home != []) {
+                crazycat.imports = home;
+              };
             }
             ./hosts/${hostName}/configuration.nix
           ]
@@ -74,11 +78,20 @@
       };
   in {
     nixosConfigurations = {
-      # HP OmniBook Ultra 14 (AMD Ryzen AI 9 365 / Radeon 880M / MediaTek MT7925)
-      omnibook = mkHost {hostName = "omnibook";};
-
       # Custom AM4 Desktop (AMD Ryzen 5 5600X / Radeon RX 5700 XT Navi 10 / ASRock B550M-HDV / Qualcomm WCN785x)
-      desktop = mkHost {hostName = "desktop";};
+      desktop = mkHost {
+        hostName = "desktop";
+        home = [./home/crazycat.nix ./home/gaming.nix];
+      };
+
+      # Dell Latitude 3590: everyday laptop (same Hyprland profile, no gaming/latency tuning)
+      latitude = mkHost {
+        hostName = "latitude";
+        home = [./home/crazycat.nix];
+      };
+
+      # Lenovo IdeaPad Slim 3 14AMN8: headless home network hub (AdGuard Home)
+      ideapad = mkHost {hostName = "ideapad";};
     };
   };
 }

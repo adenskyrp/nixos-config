@@ -29,7 +29,7 @@
   # open Vulkan driver) ships in nixpkgs out of the box for AMD -- no
   # proprietary blob, no kernel module juggling like NVIDIA would need.
   #
-  # Redundant with hosts/omnibook/configuration.nix and modules/minecraft.nix,
+  # Redundant with hosts/desktop/configuration.nix and modules/minecraft.nix,
   # which already assert the same two booleans. That is deliberate and safe:
   # types.bool merges via mergeEqualOption, so identical definitions collapse
   # rather than conflict, and the module stays self-describing about what it
@@ -44,33 +44,8 @@
     enable32Bit = true;
   };
 
-  # ---------------------------------------------------------------------------
-  # XDG PORTALS: THE PIECE HYPRLAND DOES NOT GIVE YOU FOR FREE
-  # ---------------------------------------------------------------------------
-  # Flatpak sandboxes talk to the outside world *only* through
-  # xdg-desktop-portal (a D-Bus broker for screen capture, file dialogs,
-  # notifications). GNOME/KDE bundle a portal implementation; wlroots-based
-  # compositors like Hyprland deliberately do not. Skip this block and Sober's
-  # screen-share ("captures") feature and notifications silently hang.
-  #
-  # This is also load-bearing for the flatpak module itself: nixpkgs'
-  # services.flatpak carries an assertion that xdg.portal.enable is true, so
-  # without this the evaluation fails outright rather than degrading.
-  #
-  # Nothing else in this tree enables portals. Hyprland here is configured
-  # purely from home-manager (wayland.windowManager.hyprland in
-  # hosts/omnibook/home.nix); programs.hyprland is NOT set at the system level,
-  # so the portal wiring that option would have pulled in never happened.
-  xdg.portal = {
-    enable = true;
-    extraPortals = [
-      pkgs.xdg-desktop-portal-hyprland # native: screencopy / screenshot
-      pkgs.xdg-desktop-portal-gtk # fallback: file chooser, notifications
-    ];
-    # Try the hyprland backend for every interface, fall back to gtk for the
-    # ones it does not implement (FileChooser, Notification).
-    config.common.default = ["hyprland" "gtk"];
-  };
+  # XDG portals (required by services.flatpak's assertion) are declared in
+  # modules/workstation.nix, which every host importing this module also imports.
 
   # ---------------------------------------------------------------------------
   # FLATPAK STATE, DECLARED

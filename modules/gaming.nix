@@ -8,7 +8,6 @@
   # CCX PINNING WRAPPERS (STEAM LAUNCH-OPTION PREFIXES)
   # ---------------------------------------------------------------------------
   # Reads host-specific core masks from config.local.hardware:
-  # - omnibook (Ryzen AI 9 365): gameCores = "0-7" (Zen 5), gameCoresNoSmt = "0,2,4,6"
   # - desktop (Ryzen 5 5600X):   gameCores = "1-2,4-5,7-8,10-11" (physical cores 1,2,4,5), gameCoresNoSmt = "1,2,4,5"
   zen5 = pkgs.writeShellScriptBin "zen5" ''
     exec ${pkgs.util-linux}/bin/taskset -c ${config.local.hardware.gameCores} "$@"
@@ -69,6 +68,9 @@ in {
     "vm.stat_interval" = 10;
   };
 
+  # Kernel NT synchronization primitives (/dev/ntsync) for Proton's wineserver.
+  boot.kernelModules = ["ntsync"];
+
   # ==========================================
   # 1. OpenTabletDriver & uinput (osu!)
   # ==========================================
@@ -107,8 +109,8 @@ in {
     MESA_VK_WSI_PRESENT_MODE = "immediate";
     SDL_VIDEO_WAYLAND_ALLOW_TEARING = "1";
     vblank_mode = "0";
-    PROTON_USE_NTSYNC = "1";
-    PROTON_NO_ESYNC = "1";
+    # No PROTON_USE_NTSYNC / PROTON_NO_ESYNC: proton-cachyos never reads them; its
+    # wineserver uses /dev/ntsync by default (opt-out: PROTON_NO_NTSYNC).
     PROTON_USE_SDL = "1";
     PROTON_VKD3D_LOWLATENCY = "1";
     PROTON_DXVK_LOWLATENCY = "1";
