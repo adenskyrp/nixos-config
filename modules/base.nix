@@ -177,5 +177,6 @@
     htop
     ripgrep
     fd
+    dig # bind's dnsutils output (dig, nslookup, delv, nsupdate)
   ];
 }
