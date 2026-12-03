@@ -88,6 +88,12 @@
     # amdgpu in the initrd grows each generation's initrd; cap /boot entries.
     configurationLimit = 15;
   };
+  # false: there are no writable EFI variables. Every boot since the install
+  # (stock 7.3.7 and cachyos kernels alike) logs `efi: Error ident-mapping new
+  # memmap`, after which the kernel disables EFI runtime services and efivarfs
+  # is never mounted; bootctl's Boot#### write failed with ENOENT (2026-12-03).
+  # The firmware therefore finds systemd-boot at the fallback path
+  # /boot/EFI/BOOT/BOOTX64.EFI, which bootctl keeps current.
   boot.loader.efi.canTouchEfiVariables = false;
   # -bore explicitly: plain linuxPackages_cachyos is now the clang-LTO build
   # with BORE compiled out (no CONFIG_SCHED_BORE, no kernel.sched_bore sysctl).
