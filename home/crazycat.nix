@@ -90,7 +90,12 @@ in {
              -- reports `int: 0`): 0 = off, 1 = on, 2 = auto. Writing `true` here would
              -- be a type error or a silent coercion.
              --
-             -- 1 rather than 2 deliberately. `auto` gates on the client tagging its
+             -- OFF (0) ON PURPOSE. It was set to 1 on 2026-11-16 and turned back off
+             -- the same afternoon; keeping it off is the owner's decision (confirmed
+             -- 2026-12-03). Do not "fix" it to match the case above. What follows is
+             -- what re-enabling it would involve.
+             --
+             -- If re-enabled, use 1, not 2. `auto` gates on the client tagging its
              -- surface via wp_content_type_v1 (Hyprland 0.56.2 does implement the
              -- protocol), and whether osu! lazer sets that hint is unverified -- so 2
              -- risks being a silent no-op, which is the failure mode this repo keeps
@@ -132,10 +137,12 @@ in {
              -- the client's unmodified buffer -- so software cursors DEFEAT direct
              -- scanout. Scanout is worth ~4.2 GB/s of measured shared bandwidth;
              -- tearing is worth up to one frame of latency at 1.67 ms and is
-             -- currently unverified. Keeping the hardware cursor plane (2 = auto,
-             -- which resolves to HW here) buys the measured win over the speculative
-             -- one. Do not flip this to 1 to chase tearing without first confirming
-             -- tearing is actually blocked, and accepting the scanout loss.
+             -- currently unverified. Keeping the hardware cursor plane (0 = always
+             -- HW) buys the measured win over the speculative one. Do not flip this
+             -- to 1 to chase tearing without first confirming tearing is actually
+             -- blocked, and accepting the scanout loss. (With direct_scanout = 0
+             -- above, the scanout win is not being taken today; this trade-off
+             -- matters again if scanout is re-enabled.)
              cursor = {
                -- Renamed upstream: the key is `no_hardware_cursors` on Hyprland 0.56,
                -- and it is an int (0 = HW cursors, 1 = never, 2 = auto), not a bool.
