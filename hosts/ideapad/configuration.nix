@@ -38,6 +38,16 @@ in {
   boot.loader.efi.canTouchEfiVariables = true;
 
   # ---------------------------------------------------------------------------
+  # WIRED ONLY: WI-FI OFF
+  # ---------------------------------------------------------------------------
+  # The LAN link is the USB Ethernet adapter. The MT7921 radio (lspci
+  # 14c3:7961, driver mt7921e) is never loaded, so no wlp2s0 and no rfkill or
+  # NetworkManager radio state to drift; NetworkManager's wpa_supplicant goes
+  # too. If the adapter dies, recover from the console or an older generation.
+  boot.blacklistedKernelModules = ["mt7921e"];
+  networking.wireless.enable = lib.mkForce false;
+
+  # ---------------------------------------------------------------------------
   # REMOTE ACCESS: SSH, KEYS ONLY
   # ---------------------------------------------------------------------------
   services.openssh = {
