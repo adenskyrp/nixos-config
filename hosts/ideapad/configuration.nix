@@ -37,6 +37,9 @@ in {
   };
   boot.loader.efi.canTouchEfiVariables = true;
 
+  # Blank the text console after 60 s without input (kernel default 0 = never).
+  boot.kernelParams = ["consoleblank=60"];
+
   # ---------------------------------------------------------------------------
   # WIRED ONLY: WI-FI OFF
   # ---------------------------------------------------------------------------
