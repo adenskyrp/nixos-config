@@ -10,7 +10,9 @@
 
   imports = [
     ./hardware-configuration.nix
-    ../../modules/core.nix
+    ../../modules/base.nix
+    ../../modules/workstation.nix
+    ../../modules/latency.nix
     ../../modules/gaming.nix
     ../../modules/minecraft.nix
     ../../modules/sober.nix
@@ -298,36 +300,6 @@
   # ---------------------------------------------------------------------------
   # SESSION, PERIPHERALS, SERVICES
   # ---------------------------------------------------------------------------
-  services.udev.packages = [pkgs.swayosd];
-
-  services.greetd = {
-    enable = true;
-    settings = {
-      default_session = {
-        command = "${pkgs.tuigreet}/bin/tuigreet --time --remember --cmd 'start-hyprland'";
-        user = "crazycat";
-      };
-    };
-  };
-  systemd.services.greetd = {
-    wants = lib.mkForce [];
-    after = lib.mkForce ["systemd-user-sessions.service"];
-  };
-
-  hardware.bluetooth = {
-    enable = true;
-    powerOnBoot = false;
-    settings.General = {
-      Experimental = true;
-      FastConnectable = true;
-    };
-  };
-
-  services.avahi.enable = true;
-  services.gnome.gnome-keyring.enable = true;
-  security.pam.services.login.enableGnomeKeyring = true;
-  security.pam.services.greetd.enableGnomeKeyring = true;
-
   local.diagnostics = {
     enable = false;
     unsafeTracing = false;

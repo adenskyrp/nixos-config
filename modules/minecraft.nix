@@ -16,12 +16,12 @@
       # daemon for it to talk to and every invocation was a silent no-op that
       # read as live configuration.
       #
-      # Not re-added, and not enabled either. Every lever gamemode would pull is
-      # already pinned harder and declaratively elsewhere: cpuFreqGovernor =
-      # "performance", EPP via tmpfiles.rules, power_dpm_force_performance_level
-      # via tmpfiles.rules, and the SMU envelope via the amd-power-boost
-      # oneshot. A daemon toggling those at process start and exit would fight
-      # the static config, and its failure mode is silence.
+      # Not re-added, and not enabled either. On the desktop the levers gamemode
+      # pulls are absent or owned elsewhere: there is no cpufreq driver to set a
+      # governor on (firmware publishes no _CPC; cpufreq-performance in the host
+      # file takes over if one appears), and LACT owns GPU clocks. A daemon
+      # toggling those at process start and exit would fight the static config,
+      # and its failure mode is silence.
       pkgs.util-linux # Provides 'taskset' for CPU affinity pinning
     ];
   };
