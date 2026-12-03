@@ -337,8 +337,12 @@ in {
     steam = {
       name = "Steam";
       genericName = "Application Store";
-      # Do NOT wrap Steam in taskset -c bgCores: child game processes inherit
-      # Steam's CPU affinity mask across fork/exec!
+      # Steam needs no taskset: it already runs on backgroundCores, inherited
+      # from systemd's Manager.CPUAffinity via greetd -> Hyprland, and every
+      # game it starts inherits that mask. Proton games are widened to
+      # gameCores by the proton wrapper (modules/gaming.nix); native Linux games
+      # (CS2) are not, so give each one the launch option `zen5 %command%`
+      # (zen5 is on PATH inside Steam's FHS sandbox).
       exec = "steam %U";
       terminal = false;
       type = "Application";
