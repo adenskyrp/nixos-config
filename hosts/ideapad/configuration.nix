@@ -21,7 +21,7 @@
   # assertion refuses to build a configuration that would lock you out.
   # Get one from the desktop with:  cat ~/.ssh/id_ed25519.pub
   # (create it first with `ssh-keygen -t ed25519` if that file does not exist).
-  sshKeys = [];
+  sshKeys = ["ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIP5O3B0XgEX7Mo75AbVVRc109tOK40ZOXDUC4Zm/jojt crazycat@desktop"];
 in {
   imports = [
     ./hardware-configuration.nix

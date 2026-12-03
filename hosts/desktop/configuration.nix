@@ -88,7 +88,7 @@
     # amdgpu in the initrd grows each generation's initrd; cap /boot entries.
     configurationLimit = 15;
   };
-  boot.loader.efi.canTouchEfiVariables = true;
+  boot.loader.efi.canTouchEfiVariables = false;
   # -bore explicitly: plain linuxPackages_cachyos is now the clang-LTO build
   # with BORE compiled out (no CONFIG_SCHED_BORE, no kernel.sched_bore sysctl).
   boot.kernelPackages = pkgs.linuxPackages_cachyos-bore;
@@ -305,5 +305,5 @@
     unsafeTracing = false;
   };
 
-  system.stateVersion = "25.11";
+  system.stateVersion = "26.05";
 }
