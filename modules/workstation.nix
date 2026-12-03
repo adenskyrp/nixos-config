@@ -15,7 +15,8 @@
   # ---------------------------------------------------------------------------
   # WI-FI CLIENT: ROAMING & REGULATORY DOMAIN
   # ---------------------------------------------------------------------------
-  networking.wireless.enable = true;
+  # No networking.wireless.enable: NetworkManager (wpa_supplicant backend,
+  # base.nix) enables wpa_supplicant itself, D-Bus controlled.
 
   # --- 802.11v BSS TRANSITION MANAGEMENT (ROAM STEERING) ---
   hardware.wirelessRegulatoryDatabase = true;
