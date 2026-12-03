@@ -42,12 +42,19 @@
   # All three timers MUST have persistent = false so a missed midnight/04:00
   # window while powered off or asleep is skipped rather than saturating NVMe
   # I/O immediately after login.
-  nix.gc = {
-    automatic = true;
+  #
+  # GC is `nh clean all` with a keep-N floor, not nix.gc: weekly
+  # `--delete-older-than 3d` could leave only the current generation, i.e. no
+  # rollback entry in the boot menu. This always keeps the newest 5 system
+  # generations plus everything from the last 7 days (and the same for gcroots
+  # such as ./result links). nh's module hardcodes Persistent = true.
+  nix.gc.automatic = false;
+  programs.nh.clean = {
+    enable = true;
     dates = "weekly";
-    persistent = false;
-    options = "--delete-older-than 3d";
+    extraArgs = "--keep 5 --keep-since 7d";
   };
+  systemd.timers.nh-clean.timerConfig.Persistent = lib.mkForce false;
 
   nix.optimise = {
     automatic = true;
@@ -146,7 +153,7 @@
   services.fwupd.enable = false;
 
   # `nh os switch` / `nh os build`: nixos-rebuild with an nvd package diff and
-  # build tree. nh.clean stays off (nix.gc above already owns GC).
+  # build tree. nh.clean (store maintenance above) owns GC.
   programs.nh = {
     enable = true;
     flake = "/home/crazycat/nixos-config";
