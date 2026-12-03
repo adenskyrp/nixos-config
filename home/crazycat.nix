@@ -18,6 +18,13 @@
   # clients go through pw-jack instead. The .desktop entry runs a bare
   # `bitwig-studio`, so wrapping the bin also covers the launcher. yabridge
   # plugin hosts inherit the env from Bitwig.
+  # One Discord build for both PATH and the desktop entry; the entry used to
+  # point at plain pkgs.discord, whose stock loader can't find
+  # discord_desktop_core in the Nix-staged modules dir.
+  discordPkg = pkgs.discord.override {
+    withOpenASAR = true;
+    withVencord = true;
+  };
   bitwigPwJack = pkgs.symlinkJoin {
     name = "bitwig-studio-pw-jack";
     paths = [pkgs.bitwig-studio];
@@ -716,10 +723,7 @@ in {
     yabridge
     yabridgectl
     aria2
-    (discord.override {
-      withOpenASAR = true;
-      withVencord = true;
-    })
+    discordPkg
     google-cloud-sdk
     (writeShellScriptBin "screenshot-region" ''
       SCREENSHOT_DIR="$HOME/Pictures/Screenshots"
@@ -769,7 +773,7 @@ in {
     "discord" = {
       name = "Discord";
       genericName = "Internet Messenger";
-      exec = bg "${pkgs.discord}/bin/discord %U";
+      exec = bg "${discordPkg}/bin/discord %U";
       terminal = false;
       type = "Application";
       icon = "discord";
