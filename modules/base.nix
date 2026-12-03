@@ -119,8 +119,9 @@
     "net.ipv4.tcp_window_scaling" = 1;
 
     # --- ANTI-SPOOFING / ANTI-AMPLIFICATION ---
-    "net.ipv4.conf.all.rp_filter" = 1;
-    "net.ipv4.conf.default.rp_filter" = 1;
+    # No rp_filter sysctls: reverse-path filtering is the firewall's loose fib
+    # check (checkReversePath above, IPv4 + IPv6). A strict all/default = 1 here
+    # never took effect anyway (systemd sets every interface to 2; kernel uses max).
     "net.ipv4.icmp_echo_ignore_broadcasts" = 1;
 
     "net.ipv4.conf.all.accept_redirects" = 0;
