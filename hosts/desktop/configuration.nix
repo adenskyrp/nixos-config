@@ -113,7 +113,7 @@
     "tsc=reliable"
     "clocksource=tsc"
     "usbcore.autosuspend=-1"
-    "iomem=relaxed"
+    # No iomem=relaxed: its only user was ryzenadj on the removed omnibook.
     "reboot=pci"
     "mitigations=off"
     # CachyOS defaults HDA codec power-save to 10 s: the ALC897 powers down when
