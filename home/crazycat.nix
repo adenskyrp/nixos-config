@@ -337,8 +337,12 @@ in {
           end
           git commit -m "$commit_msg"
           echo "--> Pushing new generation to GitHub..."
-          git push origin main
-          echo "--> System successfully deployed and tracked."
+          # Push the checked-out branch, not a hardcoded main.
+          if git push origin HEAD
+            echo "--> System successfully deployed and tracked."
+          else
+            echo "--> Deployed and committed, but the push FAILED."
+          end
         else
           echo "--> Build failed. Git commit aborted. Fix your Nix syntax."
         end
