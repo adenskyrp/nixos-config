@@ -83,6 +83,10 @@ in {
   # (filters, upstreams, clients): outside the Nix store and outside rollbacks.
   # Back that file up; it is the only state on this machine worth keeping.
   services.adguardhome.enable = true;
+  # The module leaves StateDirectoryMode at systemd's 0755; AdGuard's startup
+  # permcheck wants 0700 and warns otherwise. systemd re-applies the mode on
+  # every start.
+  systemd.services.adguardhome.serviceConfig.StateDirectoryMode = "0700";
 
   networking.firewall = {
     allowedTCPPorts = [
