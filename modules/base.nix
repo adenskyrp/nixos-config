@@ -34,6 +34,12 @@
     # 256 MiB: avoids "download buffer is full" stalls when substituting
     # large paths (kernel, mesa-git, proton) on a fast link.
     download-buffer-size = 268435456;
+    # Defaults are 300 s stall / 15 s connect, each tried
+    # filetransfer-retry-attempts (5) times: a stalled nyx-cache.chaotic.cx
+    # cost 25 min per path during the 2026-12 desktop install. 30 s with no
+    # bytes at all is a dead transfer.
+    stalled-download-timeout = 30;
+    connect-timeout = 5;
   };
 
   # ---------------------------------------------------------------------------
