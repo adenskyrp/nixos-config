@@ -68,7 +68,7 @@ in {
     "vm.stat_interval" = 10;
   };
 
-  # Kernel NT synchronization primitives for Proton (PROTON_USE_NTSYNC below).
+  # Kernel NT synchronization primitives (/dev/ntsync) for Proton's wineserver.
   boot.kernelModules = ["ntsync"];
 
   # ==========================================
@@ -109,8 +109,8 @@ in {
     MESA_VK_WSI_PRESENT_MODE = "immediate";
     SDL_VIDEO_WAYLAND_ALLOW_TEARING = "1";
     vblank_mode = "0";
-    PROTON_USE_NTSYNC = "1";
-    PROTON_NO_ESYNC = "1";
+    # No PROTON_USE_NTSYNC / PROTON_NO_ESYNC: proton-cachyos never reads them; its
+    # wineserver uses /dev/ntsync by default (opt-out: PROTON_NO_NTSYNC).
     PROTON_USE_SDL = "1";
     PROTON_VKD3D_LOWLATENCY = "1";
     PROTON_DXVK_LOWLATENCY = "1";
