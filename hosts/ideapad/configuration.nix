@@ -131,5 +131,5 @@ in {
 
   # VERIFY at install: must equal the value nixos-generate-config writes into
   # /mnt/etc/nixos/configuration.nix on this machine. Never change it later.
-  system.stateVersion = "26.11";
+  system.stateVersion = "26.05";
 }
