@@ -11,12 +11,13 @@ application code or test suite — this repo *is* the system and home-manager co
 
 ## Hosts
 
-- **`desktop`** — **Being reinstalled** (ran Gentoo from ~2026-11-12; `hardware-configuration.nix` is a
-  placeholder until the new one is generated). Hardware facts below date from the NixOS install
-  before that and must be re-checked. AM4 desktop (Ryzen 5 5600X: 6x Zen 3, SMT siblings are `N`/`N+6`; Radeon
-  RX 5700 XT `gfx1010` Navi 10 8 GB (a 7800 XT swap was trialled and reverted); ASRock B550M-HDV;
-  32 GB DDR4; Qualcomm WCN785x Wi-Fi 7 via `ath12k_wifi7_pci`; no wired NIC enabled; FiiO K7
-  USB DAC/amp on the chipset xHCI is the audio output).
+- **`desktop`** — AM4 desktop, reinstalled with NixOS 2026-12-02 after ~3 weeks on Gentoo
+  (Ryzen 5 5600X: 6x Zen 3, SMT siblings are `N`/`N+6`; Radeon RX 5700 XT `gfx1010` Navi 10 8 GB
+  (a 7800 XT swap was trialled and reverted); ASRock B550M-HDV, BIOS P4.10; 32 GB DDR4; Qualcomm
+  WCN785x Wi-Fi 7 via `ath12k_wifi7_pci`; no wired NIC enabled; FiiO K7 USB DAC/amp on the chipset
+  xHCI is the audio output). Hardware, IRQ placement and the missing cpufreq/cpuidle drivers were
+  re-checked on the reinstalled machine 2026-12-03; the boost bins and 4.84 GHz figure below were
+  measured before the reinstall and not repeated.
   CPU layout (from measured per-core boost bins, see the host file): physical cores 1,2,4,5
   (`1-2,4-5,7-8,10-11`) games; core 0 (`0,6`) Wi-Fi (ath12k hard-pins its single MSI to cpu0),
   mouse xHCI, default IRQs, kthreads; core 3 (`3,9`, worst bin) GPU IRQ/CRTC, K7 xHCI, PipeWire.
@@ -35,10 +36,14 @@ application code or test suite — this repo *is* the system and home-manager co
 - **`ideapad`** — Lenovo IdeaPad Slim 3 14AMN8, headless home network hub: AdGuard Home as DNS for
   the whole LAN over a wired USB Ethernet adapter, router DHCP reservation for its address, SSH
   keys only, lid ignored, never sleeps, battery conservation mode. Stock kernel, no tuning.
-  **Not installed yet** (placeholder hardware file, as above; also needs a key in `sshKeys`).
+  Installed 2026-12-03 (generated hardware file; the desktop's key is in `sshKeys`).
+  SSH, DNS and the AdGuard UI accept LAN source ranges only (`networking.firewall.extraInputRules`),
+  because the machine has global IPv6 addresses. An assertion rejects any `allowed*Ports`, so a
+  service's `openFirewall = true` fails evaluation: add ports to the LAN rules instead.
   AdGuard state lives in `/var/lib/AdGuardHome/AdGuardHome.yaml` (setup wizard, not Nix): back it up.
-- No machine facts for `latitude`/`ideapad` are recorded yet; every hardware-dependent line in
-  their host files is marked `VERIFY` with the command that checks it.
+- No machine facts for `latitude` are recorded yet; every hardware-dependent line in its host
+  file is marked `VERIFY` with the command that checks it. The ideapad host file still carries
+  `VERIFY` comments from before its install; check them on the machine before relying on them.
 
 ## Commands
 
@@ -46,8 +51,8 @@ application code or test suite — this repo *is* the system and home-manager co
 sysdeploy "message"                        # git add, verify lock as user, rebuild+switch, commit, push
 sudo nixos-rebuild switch --no-write-lock-file --flake .#(hostname)
 nh os build                                # build current host, show nvd package diff, no switch
-nix flake check                            # evaluates ALL hosts; fails by design while latitude/ideapad
-                                           # still have placeholder hardware files
+nix flake check                            # evaluates ALL hosts; fails by design while latitude
+                                           # still has its placeholder hardware file
 nix-diff <old.drv> <new.drv>               # refactor check: what really changed in a closure
 nix build --no-link .#nixosConfigurations.desktop.config.system.build.toplevel  # build, no ./result
 nix flake update                           # bump flake.lock
