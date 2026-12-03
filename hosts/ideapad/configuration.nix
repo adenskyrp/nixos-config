@@ -55,6 +55,8 @@ in {
   # ---------------------------------------------------------------------------
   services.openssh = {
     enable = true;
+    # Port 22 is opened for the LAN only, in the firewall section below.
+    openFirewall = false;
     settings = {
       PasswordAuthentication = false;
       KbdInteractiveAuthentication = false;
@@ -68,6 +70,13 @@ in {
       assertion = config.users.users.crazycat.openssh.authorizedKeys.keys != [];
       message = "ideapad: add at least one public key to sshKeys in hosts/ideapad/configuration.nix (SSH password login is disabled).";
     }
+    {
+      # A service's openFirewall (or a stray allowed*Ports) would open its
+      # port to every source, including the global IPv6 addresses.
+      assertion = with config.networking.firewall;
+        allowedTCPPorts == [] && allowedUDPPorts == [] && allowedTCPPortRanges == [] && allowedUDPPortRanges == [];
+      message = "ideapad: open ports LAN-only in networking.firewall.extraInputRules, not allowed{TCP,UDP}Port(Range)s (check services' openFirewall).";
+    }
   ];
 
   # ---------------------------------------------------------------------------
@@ -77,7 +86,7 @@ in {
   # http://<ideapad-ip>:3000, which creates the admin login. Declaring settings
   # here would mean either a web UI with no login or a password hash in a
   # public repo. In the wizard keep the admin interface on port 3000 and DNS on
-  # port 53 (the firewall below opens exactly those).
+  # port 53 (the firewall below opens exactly those, to the LAN).
   #
   # Its configuration then lives in /var/lib/AdGuardHome/AdGuardHome.yaml
   # (filters, upstreams, clients): outside the Nix store and outside rollbacks.
@@ -88,13 +97,25 @@ in {
   # every start.
   systemd.services.adguardhome.serviceConfig.StateDirectoryMode = "0700";
 
-  networking.firewall = {
-    allowedTCPPorts = [
-      53 # DNS (large responses / TCP fallback)
-      3000 # AdGuard Home setup wizard and admin web UI
-    ];
-    allowedUDPPorts = [53]; # DNS
-  };
+  # ---------------------------------------------------------------------------
+  # FIREWALL: LAN ONLY
+  # ---------------------------------------------------------------------------
+  # SSH (22/tcp), DNS (53/udp+tcp) and the AdGuard web UI (3000/tcp) accept
+  # only LAN sources. The machine also holds global IPv6 addresses (SLAAC in
+  # the /64 Spectrum delegates, which can change), so allowedTCPPorts would
+  # offer these ports to the whole internet wherever the router lets inbound
+  # IPv6 through. Matching on source ranges instead of the GUA prefix means
+  # nothing here goes stale when the prefix changes:
+  #   192.168.1.0/24  the LAN; the router forwards clients' DNS from 192.168.1.1
+  #   fe80::/10       IPv6 link-local
+  #   fd00::/8        ULA (the router's fd00:2e67:bef6:7401::/64, among others)
+  # Loopback is always accepted by the NixOS ruleset.
+  networking.firewall.extraInputRules = ''
+    ip saddr 192.168.1.0/24 tcp dport { 22, 53, 3000 } accept
+    ip saddr 192.168.1.0/24 udp dport 53 accept
+    ip6 saddr { fe80::/10, fd00::/8 } tcp dport { 22, 53, 3000 } accept
+    ip6 saddr { fe80::/10, fd00::/8 } udp dport 53 accept
+  '';
 
   # ---------------------------------------------------------------------------
   # ALWAYS-ON LAPTOP
