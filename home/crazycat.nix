@@ -734,6 +734,7 @@ in {
     yabridge
     yabridgectl
     aria2
+    qbittorrent
     discordPkg
     google-cloud-sdk
     (writeShellScriptBin "screenshot-region" ''
@@ -788,6 +789,19 @@ in {
       terminal = false;
       type = "Application";
       icon = "discord";
+    };
+    # Same ID as the stock entry, so it replaces it; mimeType keeps magnet
+    # links and .torrent files routed here.
+    "org.qbittorrent.qBittorrent" = {
+      name = "qBittorrent";
+      genericName = "BitTorrent client";
+      exec = bg "${pkgs.qbittorrent}/bin/qbittorrent %U";
+      terminal = false;
+      type = "Application";
+      icon = "qbittorrent";
+      categories = ["Network" "FileTransfer" "P2P" "Qt"];
+      mimeType = ["application/x-bittorrent" "x-scheme-handler/magnet"];
+      settings.StartupWMClass = "qbittorrent";
     };
   };
 
