@@ -225,6 +225,10 @@
   # carries Discord/browsers/most Wine audio.
   systemd.user.services.pipewire.serviceConfig.CPUAffinity = "3,9";
   systemd.user.services.pipewire-pulse.serviceConfig.CPUAffinity = "3,9";
+  # EasyEffects' filter nodes run in its own process: keep them on the audio
+  # core with the rest of the graph, off the mouse core (6). It is a
+  # home-manager unit, so a NixOS systemd.user override would be shadowed.
+  home-manager.users.crazycat.systemd.user.services.easyeffects.Service.CPUAffinity = "3,9";
 
   # ---------------------------------------------------------------------------
   # NETWORK

@@ -754,6 +754,11 @@ in {
     stylePath = null;
   };
 
+  # Starts headless at login (--service-mode), so effects stay applied with the
+  # window closed; opening EasyEffects shows the running instance. The package
+  # wraps its own LV2/LADSPA paths, independent of the plugins above.
+  services.easyeffects.enable = true;
+
   programs.ssh = {
     enable = true;
     enableDefaultConfig = false;
