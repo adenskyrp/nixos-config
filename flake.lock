@@ -43,11 +43,11 @@
         "vpkmerge": "vpkmerge"
       },
       "locked": {
-        "lastModified": 1797156448,
-        "narHash": "sha256-cN/65xefrc+AC6rYByvUtuUuSQMdxiyYP6mi0MiINs8=",
+        "lastModified": 1797224368,
+        "narHash": "sha256-A9AGZmsFl/ti1uAl6u7c9dfMSflT3s1rlecZ+CVfypY=",
         "owner": "Slush97",
         "repo": "grimoire",
-        "rev": "a31896fb1763b7cbd9b0593e88c783c0fac5a0f2",
+        "rev": "a6bec1aedb8e2f2b06fc0056435e520f0f765ac7",
         "type": "github"
       },
       "original": {
@@ -141,16 +141,16 @@
     "vpkmerge": {
       "flake": false,
       "locked": {
-        "lastModified": 1794434646,
-        "narHash": "sha256-mPMSHBLE3BROnTUis7d+7v0tc2BpOx9nHOVGmjJXRx4=",
+        "lastModified": 1797146672,
+        "narHash": "sha256-beyweRRI4V1lUlHubkj06xpoMC6XnDw0HZrRUcP+rP4=",
         "owner": "Slush97",
         "repo": "vpkmerge",
-        "rev": "f25d6d426d933451ce9fa7479d48abedec36349e",
+        "rev": "feed0eaae28ffe18b7d3f5281518b4bb1c347f89",
         "type": "github"
       },
       "original": {
         "owner": "Slush97",
-        "ref": "v0.30.1",
+        "ref": "v0.30.2",
         "repo": "vpkmerge",
         "type": "github"
       }
