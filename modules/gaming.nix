@@ -120,8 +120,14 @@ in {
     PROTON_USE_XALIA = "0";
     PROTON_VKD3D_LOWLATENCY = "1";
     PROTON_DXVK_LOWLATENCY = "1";
-    # Must be an absolute path so DXVK resolves /etc/dxvk.conf regardless of cwd
-    DXVK_CONFIG_FILE = "/etc/dxvk.conf";
+    # A Windows path, read by DXVK inside Wine. "/etc/dxvk.conf" never loaded:
+    # Wine resolves a rooted path against the current drive, which is S: (the
+    # Steam dir) for Steam games, and the Steam Linux Runtime container has no
+    # host /etc anyway. It does see /nix and a /run/current-system link made at
+    # each game launch, so a rebuilt dxvk.conf applies on the next launch.
+    # Forward slashes: pam_env treats backslashes in values as escapes.
+    # Confirm: PROTON_LOG=1 %command% -> ~/steam-<appid>.log has "Found config file".
+    DXVK_CONFIG_FILE = "Z:/run/current-system/etc/dxvk.conf";
     MESA_SHADER_CACHE_MAX_SIZE = "16G";
     NIXOS_OZONE_WL = "1";
     DISABLE_VK_LAYER_VALVE_steam_overlay_1 = "1";
@@ -136,10 +142,13 @@ in {
   # ---------------------------------------------------------------------------
   # DECLARATIVE DXVK ENGINE CONFIGURATION (/etc/dxvk.conf)
   # ---------------------------------------------------------------------------
+  # Read through DXVK_CONFIG_FILE above. Until 2026-12-14 that path never
+  # resolved, so none of these settings had applied in any Proton game.
   environment.etc."dxvk.conf".text = ''
     # --- PRESENTATION & FRAME QUEUE LATENCY ---
     # Every key here is verified against the option strings compiled into the
-    # DXVK 3.1.1 builds bundled in proton-cachyos (dxvk + dxvk-low-latency).
+    # DXVK builds bundled in proton-cachyos 11.0-20261203 (dxvk 3.2.1,
+    # dxvk-low-latency 3.1.1, which PROTON_DXVK_LOWLATENCY=1 selects).
     # Unknown keys are silently ignored, so dead ones are removed, not kept:
     # dxvk.enableAsync / d3d9.enableAsync (dxvk-async fork only; DXVK 2+ uses
     # graphics pipeline libraries instead), dxvk.syncInterval (never existed),
