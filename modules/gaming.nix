@@ -112,6 +112,12 @@ in {
     # No PROTON_USE_NTSYNC / PROTON_NO_ESYNC: proton-cachyos never reads them; its
     # wineserver uses /dev/ntsync by default (opt-out: PROTON_NO_NTSYNC).
     PROTON_USE_SDL = "1";
+    # Proton's explorer.exe starts xalia.exe (gamepad navigation for launcher
+    # UIs) in every game unless this is set; the proton script only defaults it
+    # to 1 when unset. In Rocket League it used 4:40 CPU per 59:43 played, on the
+    # game cores at nice -2 (2026-12-14). Confirm: `pgrep -f xalia.exe` is empty
+    # with a Proton game running. Per game back on: `PROTON_USE_XALIA=1 %command%`.
+    PROTON_USE_XALIA = "0";
     PROTON_VKD3D_LOWLATENCY = "1";
     PROTON_DXVK_LOWLATENCY = "1";
     # Must be an absolute path so DXVK resolves /etc/dxvk.conf regardless of cwd
@@ -159,6 +165,20 @@ in {
     # Optimizes D3D9 sampler state setup for titles like osu! stable
     d3d9.samplerAnisotropy = 0
     d3d9.deferSurfaceCreation = True
+
+    # --- PER-GAME SECTIONS: KEEP LAST ---
+    # A [name.exe] header scopes every line after it, and is matched exactly
+    # and case-sensitively against the exe basename (util/config/config.cpp).
+
+    # Rocket League: DXVK's frame limiter instead of the in-game cap. The
+    # dxvk-low-latency README recommends its limiter over in-game ones in the
+    # low-latency pacing mode, which is the default. dxvk.maxFrameRate wins over
+    # the global dxgi.maxFrameRate above. Only governs when the in-game Max FPS
+    # is Uncapped; at an in-game 600 the game's own limiter still paces first.
+    # UNMEASURED (added 2026-12-14): keep only if the DXVK HUD A/B on the same
+    # replay shows lower renderlatency/latencydetails at equal or better jitter.
+    [RocketLeague.exe]
+    dxvk.maxFrameRate = 600
   '';
 
   # ---------------------------------------------------------------------------

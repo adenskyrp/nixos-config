@@ -109,7 +109,8 @@
     # submit scores". A true i386 process doesn't use SUD, so the syscalls hit the kernel.
     export PROTON_USE_WOW64=0
     export PROTONFIXES_DISABLE=1
-    export PROTON_NO_XALIA=1
+    # No PROTON_NO_XALIA: nothing in proton-cachyos reads it (2026-12-14).
+    # PROTON_USE_XALIA=0 is a session variable (modules/gaming.nix).
     export PROTON_FSR4_UPGRADE=0
 
     unset WINE_BLOCK_GET_VERSION
