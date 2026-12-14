@@ -104,7 +104,13 @@ in {
   # Stationary, one AP: never roam. This is also the only iwd setting that
   # ignores AP-directed BSS Transition requests (station_ap_directed_roam
   # returns early when roaming is disabled), which `disable_btm=1` did before.
-  networking.wireless.iwd.settings.Scan.DisableRoamingScan = true;
+  networking.wireless.iwd.settings = {
+    Scan.DisableRoamingScan = true;
+    Rank = {
+      BandModifier6GHz = 10.0;
+      BandModifier5GHz = 0.5;
+    };
+  };
 
   # ---------------------------------------------------------------------------
   # UDEV: POWER-SAVING OFF, PERIPHERAL ISOLATION
