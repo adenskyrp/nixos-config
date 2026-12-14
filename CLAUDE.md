@@ -73,10 +73,12 @@ pushes on success, so only use it when that is wanted.
   - `base.nix` — every host: Nix settings/GC/optimise (timers `persistent = false`), zram, fstrim,
     NetworkManager, nftables + protocol blacklist, `fq`+`bbr` and anti-spoofing sysctls, the user,
     fish, nh, a few CLI tools, and the placeholder-hardware assertion.
-  - `workstation.nix` — desktop + latitude: Wi-Fi client (regdom, BTM off), greetd → Hyprland,
+  - `workstation.nix` — desktop + latitude: Wi-Fi client (NetworkManager with the iwd backend,
+    interface named `wlan0`, NM profiles not bound to an interface name; regdom), greetd → Hyprland,
     XDG portals, PipeWire/WirePlumber low-latency config, realtime PAM limits, Bluetooth, Thunar.
   - `latency.nix` — desktop only: C-state cap, `rcu_nocbs`, nix-daemon escaping the background
-    cpuset, vm compaction sysctls, power-saving-off udev rules (Wi-Fi, USB, NVMe), PPD off.
+    cpuset, vm compaction sysctls, power-saving-off udev rules (USB, NVMe), PPD off, iwd roaming
+    off (`DisableRoamingScan`, which also ignores AP BSS Transition requests).
   - `local-options.nix` — `options.local.hardware` (`gameCores`, `gameCoresNoSmt`,
     `backgroundCores`, `allCores`, `monitors`, `capCstates`, `capCstatesLatency`): the single source of
     truth for CPU topology and Hyprland monitor rules. CPU lists default to `null` = no isolation;

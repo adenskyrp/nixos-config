@@ -81,10 +81,8 @@
   # ---------------------------------------------------------------------------
   # NETWORKING BASELINE
   # ---------------------------------------------------------------------------
-  networking.networkmanager = {
-    enable = true;
-    wifi.backend = "wpa_supplicant"; # Default, ensures iwd isn't used
-  };
+  # Wi-Fi backend (iwd) is set in workstation.nix; the ideapad has no Wi-Fi.
+  networking.networkmanager.enable = true;
   networking.firewall.checkReversePath = "loose";
 
   # ---------------------------------------------------------------------------

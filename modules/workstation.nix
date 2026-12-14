@@ -13,17 +13,19 @@
   imports = [./local-options.nix];
 
   # ---------------------------------------------------------------------------
-  # WI-FI CLIENT: ROAMING & REGULATORY DOMAIN
+  # WI-FI CLIENT: IWD BACKEND & REGULATORY DOMAIN
   # ---------------------------------------------------------------------------
-  # No networking.wireless.enable: NetworkManager (wpa_supplicant backend,
-  # base.nix) enables wpa_supplicant itself, D-Bus controlled.
-
-  # --- 802.11v BSS TRANSITION MANAGEMENT (ROAM STEERING) ---
+  # NetworkManager drives iwd (D-Bus activated; nixpkgs sets the
+  # DefaultInterface quirk). The nixpkgs iwd module keeps the kernel interface
+  # name (wlan0, not wlp4s0), so NM profiles must not set
+  # connection.interface-name. iwd 3.12 has no multi-link (MLO): a Wi-Fi 7 AP
+  # is joined on a single link.
+  # Dropped with wpa_supplicant (2026-12-14): `disable_btm=1` has no iwd
+  # equivalent short of disabling roaming (the desktop does, latency.nix);
+  # `country=US` never reached ath12k's self-managed phy (`iw reg get`);
+  # scanOnLowSignal only set a wpa_supplicant bgscan default.
+  networking.networkmanager.wifi.backend = "iwd";
   hardware.wirelessRegulatoryDatabase = true;
-  networking.wireless.extraConfig = ''
-    disable_btm=1
-    country=US
-  '';
 
   # --- REGULATORY DOMAIN (6 GHz UNLOCK) ---
   # Pin regulatory domain at module load so 6 GHz (Wi-Fi 6E/7) is permitted
@@ -31,8 +33,6 @@
   boot.extraModprobeConfig = ''
     options cfg80211 ieee80211_regdom=US
   '';
-
-  networking.wireless.scanOnLowSignal = false;
 
   boot.kernelModules = ["uinput"];
 

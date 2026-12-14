@@ -101,6 +101,11 @@ in {
 
   services.power-profiles-daemon.enable = false;
 
+  # Stationary, one AP: never roam. This is also the only iwd setting that
+  # ignores AP-directed BSS Transition requests (station_ap_directed_roam
+  # returns early when roaming is disabled), which `disable_btm=1` did before.
+  networking.wireless.iwd.settings.Scan.DisableRoamingScan = true;
+
   # ---------------------------------------------------------------------------
   # UDEV: POWER-SAVING OFF, PERIPHERAL ISOLATION
   # ---------------------------------------------------------------------------
