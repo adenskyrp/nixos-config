@@ -105,8 +105,9 @@ in {
   # UDEV: POWER-SAVING OFF, PERIPHERAL ISOLATION
   # ---------------------------------------------------------------------------
   services.udev.extraRules = ''
-    # Enforce radio power_save=off whenever any wireless netdev initializes
-    ACTION=="add", SUBSYSTEM=="net", KERNEL=="wlan*|wlp*", RUN+="${pkgs.iw}/bin/iw dev %k set power_save off"
+    # No Wi-Fi power_save rule: it never ran (%k was still wlan0, `iw` exit 237
+    # every boot), and an on/off A/B (3 rounds x 1000 gateway pings, 2026-12-14)
+    # showed no p50/p99 difference beyond round-to-round noise.
 
     # Low-latency NVMe queue scheduler
     ACTION=="add|change", SUBSYSTEM=="block", ENV{DEVTYPE}=="disk", KERNEL=="nvme[0-9]*n[0-9]*", ATTR{queue/scheduler}="none"
