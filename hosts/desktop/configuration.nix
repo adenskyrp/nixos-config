@@ -318,7 +318,7 @@
   # Loopback only, so no firewall rule. State in /var/lib/SillyTavern
   # (data/, extensions/; config.yaml is a read-only symlink to configFile).
   services.sillytavern = {
-    enable = false;
+    enable = true;
     port = 8000;
     listenAddressIPv4 = "127.0.0.1";
     # The module's default configFile (<pkg>/lib/node_modules/sillytavern/config.yaml)
