@@ -261,6 +261,16 @@ in {
              workspace = 5,
            })
 
+           -- Roblox (Sober: native Wayland, Vulkan IMMEDIATE present mode)
+           hl.window_rule({
+             match = { class = "org\\.vinegarhq\\.Sober" },
+             immediate = true,
+             no_anim = true,
+             fullscreen_state = "2 2",
+             tile = true,
+             workspace = 5,
+           })
+
            -- Counter-Strike 2 & Aim Lab
            hl.window_rule({
              match = { class = "aimlab_tb\\.exe" },
@@ -357,14 +367,6 @@ in {
       icon = "osu";
       categories = ["Game"];
     };
-    "org.vinegarhq.Sober" = {
-      name = "Sober";
-      exec = "${pkgs.util-linux}/bin/taskset -c ${gameCores} flatpak run org.vinegarhq.Sober %U";
-      icon = "org.vinegarhq.Sober";
-      terminal = false;
-      categories = ["Game"];
-      mimeType = ["x-scheme-handler/roblox" "x-scheme-handler/roblox-player"];
-    };
     "grimoire" = {
       name = "Grimoire";
       genericName = "Deadlock Mod Manager";
@@ -382,4 +384,20 @@ in {
       categories = ["Game"];
     };
   };
+
+  # Sober is NOT in xdg.desktopEntries: those land in /etc/profiles/per-user,
+  # which comes after /var/lib/flatpak/exports/share in XDG_DATA_DIRS, so the
+  # Flatpak export with the same ID won and Sober ran on backgroundCores
+  # (0,3,6,9) from fuzzel and roblox:// links alike (seen 2026-12-18).
+  # XDG_DATA_HOME is searched before every XDG_DATA_DIRS entry.
+  xdg.dataFile."applications/org.vinegarhq.Sober.desktop".text = ''
+    [Desktop Entry]
+    Type=Application
+    Name=Sober
+    Exec=${pkgs.util-linux}/bin/taskset -c ${gameCores} flatpak run org.vinegarhq.Sober %U
+    Icon=org.vinegarhq.Sober
+    Terminal=false
+    Categories=Game;
+    MimeType=x-scheme-handler/roblox;x-scheme-handler/roblox-player;
+  '';
 }
