@@ -315,5 +315,17 @@
     unsafeTracing = false;
   };
 
+  # Loopback only, so no firewall rule. State in /var/lib/SillyTavern
+  # (data/, extensions/; config.yaml is a read-only symlink to configFile).
+  services.sillytavern = {
+    enable = false;
+    port = 8000;
+    listenAddressIPv4 = "127.0.0.1";
+    # The module's default configFile (<pkg>/lib/node_modules/sillytavern/config.yaml)
+    # does not exist in the 1.19.1 package, so the symlink dangles and the server
+    # exits with "No config file found". The shipped default lives in default/.
+    configFile = "${config.services.sillytavern.package}/lib/node_modules/sillytavern/default/config.yaml";
+  };
+
   system.stateVersion = "26.05";
 }
