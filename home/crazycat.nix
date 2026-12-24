@@ -6,6 +6,7 @@
   ...
 }: let
   bgCores = osConfig.local.hardware.backgroundCores;
+  gameCores = osConfig.local.hardware.gameCores;
   # Launch a command on the background cores when the host isolates CPUs
   # (desktop); unchanged on hosts without a CPU layout (latitude).
   bg = cmd:
@@ -33,6 +34,69 @@
       rm $out/bin/bitwig-studio
       makeWrapper ${pkgs.pipewire.jack}/bin/pw-jack $out/bin/bitwig-studio \
         --add-flags ${pkgs.bitwig-studio}/bin/bitwig-studio
+    '';
+  };
+  # Official Stockfish release rather than pkgs.stockfish: nixpkgs builds
+  # ARCH=x86-64 (SSE2 only); upstream ships a PGO-built universal binary that
+  # picks the best code path at runtime (x86-64-bmi2 on the 5600X).
+  # `bench 16 1 14` on one core, 2026-12-24: 1.20M nps vs 0.57M nps.
+  # Pinned in ./stockfish.json, bumped by update-stockfish (run by sysdeploy).
+  stockfishPin = lib.importJSON ./stockfish.json;
+  stockfishRelease = pkgs.stdenv.mkDerivation {
+    pname = "stockfish";
+    inherit (stockfishPin) version;
+    src = pkgs.fetchurl {inherit (stockfishPin) url hash;};
+    nativeBuildInputs = [pkgs.autoPatchelfHook];
+    dontConfigure = true;
+    dontBuild = true;
+    dontStrip = true;
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 stockfish-linux-x86-64-universal $out/bin/stockfish
+      runHook postInstall
+    '';
+    doInstallCheck = true;
+    nativeInstallCheckInputs = [pkgs.versionCheckHook];
+    versionCheckProgramArg = "compiler";
+    meta.mainProgram = "stockfish";
+  };
+  # En Croissant runs on backgroundCores (inherited from the session), and so
+  # would every engine it starts: two physical cores shared with the Wi-Fi,
+  # GPU and PipeWire IRQs. Widen the engine to gameCores, like the osu! entry.
+  stockfishEngine =
+    if gameCores == null
+    then stockfishRelease
+    else
+      pkgs.writeShellScriptBin "stockfish" ''
+        exec ${pkgs.util-linux}/bin/taskset -c ${gameCores} ${lib.getExe stockfishRelease} "$@"
+      '';
+  updateStockfish = pkgs.writeShellApplication {
+    name = "update-stockfish";
+    runtimeInputs = with pkgs; [curl jq nix];
+    text = ''
+      json_file="${config.home.homeDirectory}/nixos-config/home/stockfish.json"
+      asset="stockfish-linux-x86-64-universal.tar.gz"
+
+      release=$(curl -fsSL --max-time 20 https://api.github.com/repos/official-stockfish/Stockfish/releases/latest)
+      tag=$(jq -r .tag_name <<<"$release")
+      version=''${tag#sf_}
+      current=$(jq -r .version "$json_file")
+      if [ "$version" = "$current" ]; then
+        echo "--> Stockfish $current is the latest release."
+        exit 0
+      fi
+
+      url=$(jq -r --arg asset "$asset" '.assets[] | select(.name == $asset) | .browser_download_url' <<<"$release")
+      if [ -z "$url" ]; then
+        echo "error: Stockfish $tag has no $asset asset; update $json_file by hand" >&2
+        exit 1
+      fi
+
+      echo "--> New Stockfish release $current -> $version, prefetching..."
+      hash=$(nix store prefetch-file --json "$url" | jq -r .hash)
+      jq -n --arg version "$version" --arg url "$url" --arg hash "$hash" \
+        '{version: $version, url: $url, hash: $hash}' >"$json_file"
+      echo "--> Pinned Stockfish $version in $json_file"
     '';
   };
 in {
@@ -333,6 +397,10 @@ in {
       sysdeploy = ''
         set -l current_dir $PWD
         cd ~/nixos-config
+        # Pin the newest Stockfish release first; a failed check (offline,
+        # GitHub rate limit) prints a warning and deploys the current pin.
+        ${updateStockfish}/bin/update-stockfish
+        or echo "--> Stockfish update check failed; deploying the current pin."
         git add .
 
         set -l target_host (hostname)
@@ -729,7 +797,8 @@ in {
     pear-desktop
     blender
     en-croissant
-    stockfish
+    stockfishEngine
+    updateStockfish
     bitwigPwJack
     yabridge
     yabridgectl
