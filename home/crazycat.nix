@@ -180,17 +180,13 @@ in {
              -- HARDWARE CURSORS ARE KEPT ON, AND THIS CONFLICTS WITH TEARING. Read
              -- before changing either this or render.direct_scanout above.
              --
-             -- The comment that stood here until 2026-08-27 argued at length that
-             -- software cursors were required for wp_tearing_control_v1 to engage,
-             -- citing a runtime log line:
-             --   tearingBlockedBy: next frame is not torn, missing candidate, hw cursor
-             -- That line does not appear anywhere in the current Hyprland log, at any
-             -- point, including with osu! running. It is unverified, so the reasoning
-             -- is recorded as a claim rather than as fact. `tearingBlockedBy` is only
-             -- emitted when a tearing page-flip is actually attempted, so the check
-             -- has to be run with a fullscreen tearing client VISIBLE on DP-1:
-             --   grep -iE 'tearing|torn|blocked' \
-             --     $XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/hyprland.log
+             -- `tearingBlockedBy` is `hyprctl monitors` output, never a log line, so
+             -- grepping hyprland.log for it finds nothing. Run this, then switch to
+             -- the game so it is VISIBLE on DP-1:
+             --   sleep 5; hyprctl monitors | grep -iE 'tearing|solitary'
+             -- `activelyTearing: true` means torn page flips are really happening.
+             -- In 0.57.2 a visible hardware cursor does block tearing (Monitor.cpp,
+             -- TC_HW_CURSOR); a game that hides the cursor during play is unaffected.
              --
              -- What IS confirmed from the log is that hardware cursors win today:
              --   aquamarine: drm: Cursor buffer imported into KMS with id 519/520
