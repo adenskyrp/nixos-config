@@ -13,8 +13,12 @@
     exec ${pkgs.util-linux}/bin/taskset -c ${config.local.hardware.gameCores} "$@"
   '';
 
+  # GAME_CPUS: the proton wrapper below re-pins every game to gameCores, so a
+  # taskset here alone never reached Proton games (since 2026-10-26).
+  # Confirm: `taskset -pc $(pgrep -nf RocketLeague.exe)` prints 1,2,4,5.
   zen5-nosmt = pkgs.writeShellScriptBin "zen5-nosmt" ''
-    exec ${pkgs.util-linux}/bin/taskset -c ${config.local.hardware.gameCoresNoSmt} "$@"
+    export GAME_CPUS=${config.local.hardware.gameCoresNoSmt}
+    exec ${pkgs.util-linux}/bin/taskset -c "$GAME_CPUS" "$@"
   '';
 
   protonData = builtins.fromJSON (builtins.readFile ./proton-cachyos.json);
@@ -44,10 +48,11 @@ in {
 
                     # Pin every Proton game to gameCores (desktop: 1-2,4-5,7-8,10-11)
                     # while Steam/Heroic web helpers stay on backgroundCores.
+                    # zen5-nosmt overrides the list through GAME_CPUS.
                     mv "$out/proton" "$out/.proton-real"
                     cat << 'EOF' > "$out/proton"
           #!/bin/sh
-          exec ${final.util-linux}/bin/taskset -c ${config.local.hardware.gameCores} "$(dirname "$0")/.proton-real" "$@"
+          exec ${final.util-linux}/bin/taskset -c "''${GAME_CPUS:-${config.local.hardware.gameCores}}" "$(dirname "$0")/.proton-real" "$@"
           EOF
                     chmod +x "$out/proton"
         '';
