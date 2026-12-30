@@ -13,8 +13,12 @@
     exec ${pkgs.util-linux}/bin/taskset -c ${config.local.hardware.gameCores} "$@"
   '';
 
+  # GAME_CPUS: the proton wrapper below re-pins every game to gameCores, so a
+  # taskset here alone never reached Proton games (since 2026-10-26).
+  # Confirm: `taskset -pc $(pgrep -nf RocketLeague.exe)` prints 1,2,4,5.
   zen5-nosmt = pkgs.writeShellScriptBin "zen5-nosmt" ''
-    exec ${pkgs.util-linux}/bin/taskset -c ${config.local.hardware.gameCoresNoSmt} "$@"
+    export GAME_CPUS=${config.local.hardware.gameCoresNoSmt}
+    exec ${pkgs.util-linux}/bin/taskset -c "$GAME_CPUS" "$@"
   '';
 
   protonData = builtins.fromJSON (builtins.readFile ./proton-cachyos.json);
@@ -44,10 +48,11 @@ in {
 
                     # Pin every Proton game to gameCores (desktop: 1-2,4-5,7-8,10-11)
                     # while Steam/Heroic web helpers stay on backgroundCores.
+                    # zen5-nosmt overrides the list through GAME_CPUS.
                     mv "$out/proton" "$out/.proton-real"
                     cat << 'EOF' > "$out/proton"
           #!/bin/sh
-          exec ${final.util-linux}/bin/taskset -c ${config.local.hardware.gameCores} "$(dirname "$0")/.proton-real" "$@"
+          exec ${final.util-linux}/bin/taskset -c "''${GAME_CPUS:-${config.local.hardware.gameCores}}" "$(dirname "$0")/.proton-real" "$@"
           EOF
                     chmod +x "$out/proton"
         '';
@@ -107,7 +112,7 @@ in {
   environment.sessionVariables = {
     AQ_NO_MODIFIERS = "1";
     MESA_VK_WSI_PRESENT_MODE = "immediate";
-    SDL_VIDEO_WAYLAND_ALLOW_TEARING = "1";
+    # No SDL_VIDEO_WAYLAND_ALLOW_TEARING: SDL has no such hint (3.4.22, SDL2, main).
     vblank_mode = "0";
     # No PROTON_USE_NTSYNC / PROTON_NO_ESYNC: proton-cachyos never reads them; its
     # wineserver uses /dev/ntsync by default (opt-out: PROTON_NO_NTSYNC).
@@ -120,6 +125,16 @@ in {
     PROTON_USE_XALIA = "0";
     PROTON_VKD3D_LOWLATENCY = "1";
     PROTON_DXVK_LOWLATENCY = "1";
+    # No LOW_LATENCY_LAYER (Reflex/Anti-Lag layer, bundled in proton-cachyos): in
+    # D3D11 games it can only replace the dxvk-low-latency pacer above, never add
+    # to it. It is also blind here: the layer (v0.2.0-1-g3138b14) matches frames by
+    # VkPresentIdKHR, DXVK on Mesa-git sends VkPresentId2KHR. Tested 2026-12-30 with
+    # the bundled .so on llvmpipe: behind 100 ms of GPU work it held the next frame
+    # 100.7 ms with the old id, 0.1 ms with the new one. To A/B it in one game:
+    #   LOW_LATENCY_LAYER=1 LOW_LATENCY_LAYER_REFLEX=1 DXVK_CONFIG="dxvk.latencySleep = True; dxvk.enablePresentTiming = False" %command%
+    # No PROTON_ENABLE_WAYLAND: Hyprland 0.57.2 cannot tear Wine Wayland games, they
+    # present from a subsurface (hyprwm/Hyprland#16035). Fixed on main (f27119f);
+    # retry per game once a release has it.
     # A Windows path, read by DXVK inside Wine. "/etc/dxvk.conf" never loaded:
     # Wine resolves a rooted path against the current drive, which is S: (the
     # Steam dir) for Steam games, and the Steam Linux Runtime container has no
